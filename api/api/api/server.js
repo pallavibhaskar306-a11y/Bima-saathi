@@ -1,4 +1,4 @@
-const express = require('express');
+app.listen(PORT, '0.0.0.0', () => console.log('Server running on port ' + PORT));const express = require('express');
 const path = require('path');
 
 const app = express();
@@ -59,6 +59,4 @@ app.get('/api/checklist/:lang', (req, res) => {
   res.json(CHECKLIST[req.params.lang] || CHECKLIST.en);
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
-// end of file
+app.listen(PORT, '0.0.0.0', () => console.log('Server running on port ' + PORT));
