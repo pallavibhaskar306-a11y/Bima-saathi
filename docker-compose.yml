@@ -1,9 +1,4 @@
-,
 services:
-  api:
-    build: ./api
-    ports: ["4000:4000"]
   web:
-    build: ./web
+    build: ./api/web
     ports: ["8080:80"]
-    depends_on: [api]
