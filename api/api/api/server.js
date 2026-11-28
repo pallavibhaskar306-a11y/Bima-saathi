@@ -5,7 +5,7 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'web')));
 
 // In-memory data (swap for a database later)
 let items = [];
@@ -23,20 +23,6 @@ app.post('/api/items', (req, res) => {
   res.status(201).json(item);
 });
 
-app.delete('/api/items/:id', (req, res) => {
-  items = items.filter(i => i.id !== Number(req.params.id));
-  res.status(204).end();
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on port ${PORT}`);
 });
-
-// 404 + error handlers
-app.use((req, res) => res.status(404).json({ error: 'Not found' }));
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ error: 'Server error' });
-});
-
-const server = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Listening on port ${PORT}`);
-});
-
-process.on('SIGTERM', () => server.close(() => process.exit(0)));
