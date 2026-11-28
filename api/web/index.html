@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bima Saathi</title>
+<style>
+  :root { --bg:#f3f6f4; --ink:#14263a; --muted:#51647a; --card:#fff; --line:#d5dfe0; --accent:#0b6e6e; --accent-ink:#fff; --alert:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1b26; --ink:#e8eef3; --muted:#9fb1c2; --card:#172636; --line:#27405a; --accent:#4fc3b8; --accent-ink:#06201f; --alert:#ff8a80; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Noto Sans","Noto Sans Devanagari","Noto Sans Telugu","Noto Sans Tamil",system-ui,sans-serif; line-height:1.55; }
+  main { max-width:560px; margin:0 auto; padding:24px 18px 48px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .langs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+  .langs button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:8px 16px; font-size:1rem; cursor:pointer; }
+  .langs button[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  #mic { display:block; width:100%; border:0; border-radius:16px; background:var(--accent); color:var(--accent-ink); font-size:1.15rem; font-weight:600; padding:20px; cursor:pointer; }
+  #mic.on { outline:4px solid var(--alert); }
+  #heard { min-height:1.6em; color:var(--muted); margin:10px 0 18px; font-style:italic; }
+  .quick { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:20px; }
+  .quick button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:12px 6px; font-size:.95rem; cursor:pointer; }
+  button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  #out { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; min-height:96px; }
+  #out h2 { font-size:1.1rem; margin:0 0 10px; }
+  #out ul { margin:0; padding-left:20px; }
+  #out dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 14px; }
+  #out dt { color:var(--muted); }
+  #out dd { margin:0; font-weight:600; }
+  a { color:var(--accent); font-weight:600; }
+  .note { color:var(--muted); font-size:.85rem; margin-top:18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bima Saathi</h1>
+  <p class="sub" id="sub">Ask about your health insurance claim in your own language.</p>
+
+  <div class="langs" id="langs" role="group" aria-label="Language"></div>
+
+  <button id="mic" type="button">Tap and speak</button>
+  <div id="heard" aria-live="polite"></div>
+
+  <div class="quick" id="quick"></div>
+
+  <section id="out" aria-live="polite"></section>
+  <p class="note" id="note"></p>
+</main>
+
+<script>
+const LANGS = {
+  en: { name:"English", speech:"en-IN" },
+  hi: { name:"हिन्दी", speech:"hi-IN" },
+  te: { name:"తెలుగు", speech:"te-IN" },
+  ta: { name:"தமிழ்", speech:"ta-IN" }
+};
+
+const T = {
+  en: { sub:"Ask about your health insurance claim in your own language.", mic:"Tap and speak", listening:"Listening…", docs:"Documents", cover:"My cover", help:"Helpline",
+        docsTitle:"Documents to keep ready for your claim", coverTitle:"Your policy cover", helpTitle:"Call your insurer",
+        amount:"Cover amount", hosp:"Hospitalization", wait:"Pre-existing illness wait", cashless:"Cashless at network hospitals", yes:"Yes", years:"years",
+        notHeard:"I did not catch that. Tap a button or try again.", noVoice:"Voice input is not supported in this browser. Use the buttons below.",
+        note:"Demo data. Policy details are sample values." },
+  hi: { sub:"अपने स्वास्थ्य बीमा क्लेम के बारे में अपनी भाषा में पूछें।", mic:"दबाएँ और बोलें", listening:"सुन रहा हूँ…", docs:"दस्तावेज़", cover:"मेरा कवर", help:"हेल्पलाइन",
+        docsTitle:"क्लेम के लिए ये दस्तावेज़ तैयार रखें", coverTitle:"आपकी पॉलिसी का कवर", helpTitle:"अपनी बीमा कंपनी को कॉल करें",
+        amount:"कवर राशि", hosp:"अस्पताल में भर्ती", wait:"पहले से मौजूद बीमारी की प्रतीक्षा", cashless:"नेटवर्क अस्पताल में कैशलेस", yes:"हाँ", years:"वर्ष",
+        notHeard:"समझ नहीं आया। बटन दबाएँ या फिर बोलें।", noVoice:"इस ब्राउज़र में आवाज़ समर्थित नहीं है। नीचे के बटन इस्तेमाल करें।",
+        note:"डेमो डेटा। पॉलिसी का विवरण नमूना है।" },
+  te: { sub:"మీ ఆరోగ్య బీమా క్లెయిమ్ గురించి మీ భాషలో అడగండి.", mic:"నొక్కి మాట్లాడండి", listening:"వింటున్నాను…", docs:"పత్రాలు", cover:"నా కవర్", help:"హెల్ప్‌లైన్",
+        docsTitle:"క్లెయిమ్ కోసం సిద్ధంగా ఉంచాల్సిన పత్రాలు", coverTitle:"మీ పాలసీ కవర్", helpTitle:"మీ బీమా సంస్థకు కాల్ చేయండి",
+        amount:"కవర్ మొత్తం", hosp:"ఆసుపత్రిలో చేరిక", wait:"ముందే ఉన్న వ్యాధికి నిరీక్షణ", cashless:"నెట్‌వర్క్ ఆసుపత్రుల్లో క్యాష్‌లెస్", yes:"అవును", years:"సంవత్సరాలు",
+        notHeard:"అర్థం కాలేదు. బటన్ నొక్కండి లేదా మళ్లీ మాట్లాడండి.", noVoice:"ఈ బ్రౌజర్‌లో వాయిస్ పనిచేయదు. కింది బటన్లు వాడండి.",
+        note:"డెమో డేటా. పాలసీ వివరాలు నమూనా విలువలు." },
+  ta: { sub:"உங்கள் மருத்துவக் காப்பீட்டு க்ளெய்ம் பற்றி உங்கள் மொழியில் கேளுங்கள்.", mic:"தட்டிப் பேசுங்கள்", listening:"கேட்கிறேன்…", docs:"ஆவணங்கள்", cover:"என் காப்பீடு", help:"உதவி எண்",
+        docsTitle:"க்ளெய்முக்குத் தயாராக வைக்க வேண்டிய ஆவணங்கள்", coverTitle:"உங்கள் பாலிசி காப்பீடு", helpTitle:"உங்கள் காப்பீட்டு நிறுவனத்தை அழைக்கவும்",
+        amount:"காப்பீட்டுத் தொகை", hosp:"மருத்துவமனை அனுமதி", wait:"முன்பே உள்ள நோய்க்கான காத்திருப்பு", cashless:"நெட்வொர்க் மருத்துவமனைகளில் பணமில்லா சிகிச்சை", yes:"ஆம்", years:"ஆண்டுகள்",
+        notHeard:"புரியவில்லை. பொத்தானைத் தட்டவும் அல்லது மீண்டும் பேசவும்.", noVoice:"இந்த உலாவியில் குரல் ஆதரவு இல்லை. கீழுள்ள பொத்தான்களைப் பயன்படுத்தவும்.",
+        note:"டெமோ தரவு. பாலிசி விவரங்கள் மாதிரி மதிப்புகள்." }
+};
+
+// Simple keyword matching per language (no AI model; demo-level intent detection)
+const KEYS = {
+  docs:  ["document","claim","paper","form","दस्तावेज","क्लेम","कागज","పత్ర","క్లెయిమ్","ఆవణ","ஆவண","க்ளெய்ம்","கிளெய்ம்"],
+  cover: ["cover","policy","amount","coverage","कवर","पॉलिसी","राशि","కవర్","పాలసీ","మొత్తం","காப்பீடு","பாலிசி","தொகை"],
+  help:  ["help","call","number","contact","हेल्प","फोन","नंबर","कॉल","హెల్ప్","ఫోన్","నంబర్","కాల్","உதவி","எண்","அழை"]
+};
+
+let lang = localStorage.getItem("lang") || "en";
+const $ = id => document.getElementById(id);
+
+function say(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = LANGS[lang].speech;
+  speechSynthesis.speak(u);
+}
+
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem("lang", l); } catch (e) {}
+  document.documentElement.lang = l;
+  const t = T[l];
+  $("sub").textContent = t.sub;
+  $("mic").textContent = t.mic;
+  $("note").textContent = t.note;
+  $("quick").innerHTML = "";
+  [["docs", t.docs], ["cover", t.cover], ["help", t.help]].forEach(([k, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.onclick = () => run(k);
+    $("quick").appendChild(b);
+  });
+  document.querySelectorAll("#langs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === l));
+}
+
+async function run(intent) {
+  const t = T[lang];
+  const out = $("out");
+  try {
+    if (intent === "docs") {
+      const items = await (await fetch("/api/checklist/" + lang)).json();
+      out.innerHTML = "<h2></h2><ul></ul>";
+      out.querySelector("h2").textContent = t.docsTitle;
+      items.forEach(i => { const li = document.createElement("li"); li.textContent = i; out.querySelector("ul").appendChild(li); });
+      say(t.docsTitle + ". " + items.join(", "));
+    } else {
+      const p = await (await fetch("/api/policy")).json();
+      if (intent === "cover") {
+        out.innerHTML = "<h2></h2><dl></dl>";
+        out.querySelector("h2").textContent = t.coverTitle;
+        const rows = [
+          [t.amount, "₹" + Number(p.cover).toLocaleString("en-IN")],
+          [t.hosp, p.hospitalization ? t.yes : "-"],
+          [t.wait, p.preExistingWaitYears + " " + t.years],
+          [t.cashless, p.cashlessAtNetworkHospitals ? t.yes : "-"]
+        ];
+        rows.forEach(([k, v]) => {
+          const dt = document.createElement("dt"), dd = document.createElement("dd");
+          dt.textContent = k; dd.textContent = v;
+          out.querySelector("dl").append(dt, dd);
+        });
+        say(t.coverTitle + ". " + rows.map(r => r[0] + ": " + r[1]).join(". "));
+      } else {
+        out.innerHTML = "<h2></h2><p><a></a></p>";
+        out.querySelector("h2").textContent = t.helpTitle;
+        const a = out.querySelector("a");
+        a.href = "tel:" + p.helpline; a.textContent = p.helpline;
+        say(t.helpTitle + ". " + p.helpline.split("").join(" "));
+      }
+    }
+  } catch (e) {
+    out.textContent = "API error. Check that the api service is running.";
+  }
+}
+
+function detect(text) {
+  const s = text.toLowerCase();
+  for (const k of ["docs", "cover", "help"]) if (KEYS[k].some(w => s.includes(w))) return k;
+  return null;
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+$("mic").onclick = () => {
+  const t = T[lang];
+  if (!SR) { $("heard").textContent = t.noVoice; return; }
+  const r = new SR();
+  r.lang = LANGS[lang].speech;
+  r.onstart = () => { $("mic").classList.add("on"); $("mic").textContent = t.listening; };
+  r.onend = () => { $("mic").classList.remove("on"); $("mic").textContent = t.mic; };
+  r.onerror = () => { $("heard").textContent = t.notHeard; };
+  r.onresult = ev => {
+    const text = ev.results[0][0].transcript;
+    $("heard").textContent = "“" + text + "”";
+    const intent = detect(text);
+    if (intent) run(intent); else { $("out").textContent = t.notHeard; say(t.notHeard); }
+  };
+  r.start();
+};
+
+Object.entries(LANGS).forEach(([code, l]) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.l = code; b.textContent = l.name;
+  b.onclick = () => setLang(code);
+  $("langs").appendChild(b);
+});
+setLang(lang);
+</script>
+</body>
+</html>
