@@ -1,27 +1,42 @@
-const express = require("express");
-const cors = require("cors");
+const express = require('express');
+const path = require('path');
+
 const app = express();
-app.use(cors());
+const PORT = process.env.PORT || 4000;
 
-const policy = {
-  cover: 500000,
-  hospitalization: true,
-  preExistingWaitYears: 2,
-  cashlessAtNetworkHospitals: true,
-  helpline: "18001234567"
-};
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
-const checklist = {
-  en: ["Hospital bills", "Discharge summary", "Doctor's prescription", "Photo ID", "Policy card", "Cancelled cheque"],
-  hi: ["अस्पताल का बिल", "डिस्चार्ज सारांश", "डॉक्टर की पर्ची", "फोटो पहचान पत्र", "पॉलिसी कार्ड", "रद्द किया हुआ चेक"],
-  te: ["ఆసుపత్రి బిల్లులు", "డిశ్చార్జ్ సారాంశం", "డాక్టర్ ప్రిస్క్రిప్షన్", "ఫోటో ఐడీ", "పాలసీ కార్డ్", "రద్దు చేసిన చెక్"],
-  ta: ["மருத்துவமனை பில்கள்", "டிஸ்சார்ஜ் சுருக்கம்", "மருத்துவர் பரிந்துரைச் சீட்டு", "புகைப்பட அடையாள அட்டை", "பாலிசி அட்டை", "ரத்து செய்யப்பட்ட காசோலை"]
-};
+// In-memory data (swap for a database later)
+let items = [];
+let nextId = 1;
 
-app.get("/api/health", (_req, res) => res.json({ ok: true }));
-app.get("/api/policy", (_req, res) => res.json(policy));
-app.get("/api/checklist/:lang", (req, res) =>
-  res.json(checklist[req.params.lang] || checklist.en)
-);
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
-app.listen(4000, "0.0.0.0", () => console.log("API on 4000"));
+app.get('/api/items', (req, res) => res.json(items));
+
+app.post('/api/items', (req, res) => {
+  const { name } = req.body;
+  if (!name) return res.status(400).json({ error: 'name is required' });
+  const item = { id: nextId++, name };
+  items.push(item);
+  res.status(201).json(item);
+});
+
+app.delete('/api/items/:id', (req, res) => {
+  items = items.filter(i => i.id !== Number(req.params.id));
+  res.status(204).end();
+});
+
+// 404 + error handlers
+app.use((req, res) => res.status(404).json({ error: 'Not found' }));
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Server error' });
+});
+
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Listening on port ${PORT}`);
+});
+
+process.on('SIGTERM', () => server.close(() => process.exit(0)));
