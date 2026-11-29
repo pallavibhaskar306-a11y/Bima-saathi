@@ -1,6 +1,5 @@
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
-});const express = require("express");
+
+const express = require("express");
 const cors = require("cors");
 const app = express();
 app.use(cors());
@@ -35,4 +34,5 @@ app.get("/api/nextsteps/:lang", (req, res) =>
   res.json(nextSteps[req.params.lang] || nextSteps.en)
 );
 
-app.listen(4000, () => console.log("API on 4000"));
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, "0.0.0.0", () => console.log("API on " + PORT));
