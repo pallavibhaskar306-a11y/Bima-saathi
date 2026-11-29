@@ -1,75 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bima Saathi</title>
+<style>
+  body{font-family:Arial,sans-serif;margin:0;background:#f4f7fb;color:#1a2b3c}
+  header{background:#0b5ed7;color:#fff;padding:16px;text-align:center}
+  header h1{margin:0;font-size:22px}
+  main{padding:14px;max-width:600px;margin:auto}
+  .langs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+  .langs button{padding:10px 14px;border:1px solid #0b5ed7;background:#fff;color:#0b5ed7;border-radius:20px;font-size:16px}
+  .langs button.on{background:#0b5ed7;color:#fff}
+  #mic{display:block;margin:12px auto;width:96px;height:96px;border-radius:50%;border:none;background:#d6336c;color:#fff;font-size:40px}
+  #mic.listening{background:#198754}
+  #heard{text-align:center;min-height:24px;color:#555}
+  .card{background:#fff;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+  .card h2{margin:0 0 8px;font-size:18px}
+  .card ul,.card ol{margin:0;padding-left:20px;line-height:1.6}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btns button,.call{padding:10px 14px;border:none;border-radius:8px;background:#0b5ed7;color:#fff;font-size:16px;text-decoration:none}
+</style>
+</head>
+<body>
+<header><h1>Bima Saathi</h1><div>Your insurance helper</div></header>
+<main>
+  <div class="langs" id="langs"></div>
+  <button id="mic" aria-label="Speak">🎤</button>
+  <div id="heard">Tap the mic and ask about your claim</div>
+  <div class="btns">
+    <button onclick="showAll()">Show everything</button>
+    <a class="call" id="call" href="#">Call helpline</a>
+  </div>
+  <div class="card" id="policy"></div>
+  <div class="card" id="steps"></div>
+  <div class="card" id="docs"></div>
+</main>
+<script>
+const LANGS={en:["English","en-IN"],hi:["हिंदी","hi-IN"],te:["తెలుగు","te-IN"],ta:["தமிழ்","ta-IN"]};
+const T={
+ en:{policy:"Your policy",cover:"Cover amount",cashless:"Cashless at network hospitals",wait:"Pre-existing wait (years)",yes:"Yes",steps:"Next steps",docs:"Documents needed",ask:"Tap the mic and ask about your claim",heard:"You said: "},
+ hi:{policy:"आपकी पॉलिसी",cover:"कवर राशि",cashless:"नेटवर्क अस्पताल में कैशलेस",wait:"पहले से मौजूद बीमारी का इंतज़ार (वर्ष)",yes:"हाँ",steps:"अगले कदम",docs:"ज़रूरी दस्तावेज़",ask:"माइक दबाएं और अपने क्लेम के बारे में पूछें",heard:"आपने कहा: "},
+ te:{policy:"మీ పాలసీ",cover:"కవర్ మొత్తం",cashless:"నెట్‌వర్క్ ఆసుపత్రులలో క్యాష్‌లెస్",wait:"ముందున్న వ్యాధుల నిరీక్షణ (సంవత్సరాలు)",yes:"అవును",steps:"తదుపరి దశలు",docs:"అవసరమైన పత్రాలు",ask:"మైక్ నొక్కి మీ క్లెయిమ్ గురించి అడగండి",heard:"మీరు చెప్పారు: "},
+ ta:{policy:"உங்கள் பாலிசி",cover:"காப்பீட்டுத் தொகை",cashless:"நெட்வொர்க் மருத்துவமனையில் பணமில்லா சிகிச்சை",wait:"முன்பே உள்ள நோய்க்கான காத்திருப்பு (ஆண்டுகள்)",yes:"ஆம்",steps:"அடுத்த படிகள்",docs:"தேவையான ஆவணங்கள்",ask:"மைக்கை அழுத்தி உங்கள் க்ளெய்ம் பற்றி கேளுங்கள்",heard:"நீங்கள் சொன்னது: "}
+};
+let lang="en", pol=null;
+const $=id=>document.getElementById(id);
 
-const express = require('express');
-const path = require('path');
-
-const app = express();
-const PORT = process.env.PORT || 4000;
-
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'web')));
-
-app.get('/health', (req, res) => res.json({ status: 'ok' }));
-
-// Demo policy data (sample values)
-app.get('/api/policy', (req, res) => {
-  res.json({
-    cover: 500000,
-    hospitalization: true,
-    preExistingWaitYears: 3,
-    cashlessAtNetworkHospitals: true,
-    helpline: '18001234567'
+function buildLangs(){
+  $("langs").innerHTML="";
+  Object.keys(LANGS).forEach(k=>{
+    const b=document.createElement("button");
+    b.textContent=LANGS[k][0];
+    b.className=k===lang?"on":"";
+    b.onclick=()=>{lang=k;buildLangs();$("heard").textContent=T[lang].ask;showAll();};
+    $("langs").appendChild(b);
   });
-});
-
-const CHECKLIST = {
-  en: [
-    'Policy copy and photo ID',
-    'Hospital discharge summary',
-    'Original hospital bills and receipts',
-    'Doctor prescriptions and test reports',
-    'Filled and signed claim form',
-    'Cancelled cheque or bank account details'
-  ],
-  hi: [
-    'पॉलिसी की प्रति और पहचान पत्र',
-    'अस्पताल का डिस्चार्ज सारांश',
-    'अस्पताल के मूल बिल और रसीदें',
-    'डॉक्टर की पर्ची और जाँच रिपोर्ट',
-    'भरा हुआ और हस्ताक्षरित क्लेम फॉर्म',
-    'रद्द किया हुआ चेक या बैंक खाते का विवरण'
-  ],
-  te: [
-    'పాలసీ కాపీ మరియు గుర్తింపు కార్డు',
-    'ఆసుపత్రి డిశ్చార్జ్ సారాంశం',
-    'ఆసుపత్రి అసలు బిల్లులు మరియు రసీదులు',
-    'డాక్టర్ ప్రిస్క్రిప్షన్ మరియు పరీక్ష నివేదికలు',
-    'నింపి సంతకం చేసిన క్లెయిమ్ ఫారం',
-    'రద్దు చేసిన చెక్కు లేదా బ్యాంకు ఖాతా వివరాలు'
-  ],
-  ta: [
-    'பாலிசி நகல் மற்றும் அடையாள அட்டை',
-    'மருத்துவமனை டிஸ்சார்ஜ் சுருக்கம்',
-    'மருத்துவமனை அசல் பில்கள் மற்றும் ரசீதுகள்',
-    'மருத்துவர் பரிந்துரைச் சீட்டு மற்றும் பரிசோதனை அறிக்கைகள்',
-    'பூர்த்தி செய்து கையொப்பமிட்ட க்ளெய்ம் படிவம்',
-    'ரத்து செய்யப்பட்ட காசோலை அல்லது வங்கிக் கணக்கு விவரங்கள்'
-  ]
+}
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json();}
+async function showPolicy(){
+  try{
+    pol=pol||await getJSON("/api/policy");
+    const t=T[lang];
+    $("policy").innerHTML=`<h2>${t.policy}</h2><ul><li>${t.cover}: ₹${pol.cover.toLocaleString("en-IN")}</li><li>${t.cashless}: ${pol.cashlessAtNetworkHospitals?t.yes:"-"}</li><li>${t.wait}: ${pol.preExistingWaitYears}</li></ul>`;
+    $("call").href="tel:"+pol.helpline;
+  }catch(e){$("policy").textContent="Could not load policy.";}
+}
+async function showSteps(){
+  try{
+    const s=await getJSON("/api/nextsteps/"+lang);
+    $("steps").innerHTML=`<h2>${T[lang].steps}</h2><ol>${s.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+    return s;
+  }catch(e){$("steps").textContent="Could not load next steps.";return [];}
+}
+async function showDocs(){
+  try{
+    const d=await getJSON("/api/checklist/"+lang);
+    $("docs").innerHTML=`<h2>${T[lang].docs}</h2><ul>${d.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+    return d;
+  }catch(e){$("docs").textContent="Could not load documents.";return [];}
+}
+async function showAll(){await showPolicy();await showSteps();await showDocs();}
+function speak(text){
+  if(!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=LANGS[lang][1];
+  speechSynthesis.speak(u);
+}
+async function answer(said){
+  $("heard").textContent=T[lang].heard+said;
+  const q=said.toLowerCase();
+  const wantsDocs=/doc|paper|form|दस्तावेज|कागज|పత్ర|ஆவண/.test(q);
+  const s=await showSteps();
+  const d=await showDocs();
+  await showPolicy();
+  speak((wantsDocs?d:s).join(". "));
+}
+$("mic").onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$("heard").textContent="Voice not supported in this browser. Try Chrome.";showAll();return;}
+  const r=new SR();
+  r.lang=LANGS[lang][1];
+  r.onstart=()=>{$("mic").classList.add("listening");$("heard").textContent="Listening...";};
+  r.onend=()=>$("mic").classList.remove("listening");
+  r.onerror=()=>{$("heard").textContent="Could not hear you. Showing the steps instead.";showAll();};
+  r.onresult=e=>answer(e.results[0][0].transcript);
+  r.start();
 };
-
-app.get('/api/checklist/:lang', (req, res) => {
-  res.json(CHECKLIST[req.params.lang] || CHECKLIST.en);
-});
-const NEXTSTEPS = {
-  en: ['Call the helpline 18001234567', 'Inform the insurer within 24 hours of admission', 'Choose a network hospital for cashless treatment', 'Collect your documents and submit the claim'],
-  hi: ['हेल्पलाइन 18001234567 पर कॉल करें', 'भर्ती होने के 24 घंटे में बीमा कंपनी को बताएं', 'कैशलेस के लिए नेटवर्क अस्पताल चुनें', 'दस्तावेज़ इकट्ठा करके क्लेम जमा करें'],
-  te: ['హెల్ప్‌లైన్ 18001234567 కు కాల్ చేయండి', 'ఆసుపత్రిలో చేరిన 24 గంటల్లో బీమా సంస్థకు తెలియజేయండి', 'క్యాష్‌లెస్ కోసం నెట్‌వర్క్ ఆసుపత్రిని ఎంచుకోండి', 'పత్రాలను సిద్ధం చేసి క్లెయిమ్ సమర్పించండి'],
-  ta: ['உதவி எண் 18001234567 ஐ அழைக்கவும்', 'அனுமதிக்கப்பட்ட 24 மணி நேரத்தில் காப்பீட்டு நிறுவனத்திற்குத் தெரிவிக்கவும்', 'பணமில்லா சிகிச்சைக்கு நெட்வொர்க் மருத்துவமனையைத் தேர்ந்தெடுக்கவும்', 'ஆவணங்களைச் சேகரித்து க்ளெய்மைச் சமர்ப்பிக்கவும்']
-};
-
-app.get('/api/nextsteps/:lang', (req, res) => {
-  res.json(NEXTSTEPS[req.params.lang] || NEXTSTEPS.en);
-});
-
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
-});
+buildLangs();showAll();
+</script>
+</body>
+</html>
