@@ -9,6 +9,10 @@ app.use(express.static(path.join(__dirname, 'web')));
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
+app.get('/', (req, res) => {
+  res.send('Bima Saathi API is running');
+});
+
 // Demo policy data (sample values)
 app.get('/api/policy', (req, res) => {
   res.json({
